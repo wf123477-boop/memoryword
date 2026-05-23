@@ -1,0 +1,528 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>字鉤記憶術</title>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Noto+Serif+TC:wght@400;700;900&family=Space+Mono:wght@400;700&display=swap');
+:root{--ink:#1a1208;--paper:#f5efe0;--accent:#c0392b;--gold:#c9922a;--muted:#7a6f5e;--card:#fffdf7;--border:rgba(26,18,8,.12)}
+*{box-sizing:border-box;margin:0;padding:0}
+body{background:var(--paper);color:var(--ink);font-family:'Noto Serif TC',serif;min-height:100vh}
+body::before{content:'';position:fixed;inset:0;background-image:repeating-linear-gradient(0deg,transparent,transparent 31px,rgba(0,0,0,.025) 31px,rgba(0,0,0,.025) 32px);pointer-events:none;z-index:0}
+.wrap{max-width:860px;margin:0 auto;padding:48px 20px 100px;position:relative;z-index:1}
+.hdr{text-align:center;margin-bottom:52px}
+.hdr-tag{display:inline-block;font-family:'Space Mono',monospace;font-size:10px;letter-spacing:4px;text-transform:uppercase;color:var(--accent);border:1px solid var(--accent);padding:3px 12px;margin-bottom:14px}
+.hdr h1{font-size:clamp(2rem,7vw,3.2rem);font-weight:900;line-height:1.1;letter-spacing:-1px}
+.hdr h1 em{color:var(--accent);font-style:normal}
+.hdr p{color:var(--muted);margin-top:10px;font-size:.92rem;line-height:1.7}
+.tabs{display:flex;gap:4px;border-bottom:2px solid var(--ink);margin-bottom:36px}
+.tab-btn{padding:10px 20px;font-family:'Noto Serif TC',serif;font-size:.88rem;font-weight:700;background:none;border:none;cursor:pointer;color:var(--muted);border-bottom:3px solid transparent;margin-bottom:-2px;transition:color .15s;white-space:nowrap}
+.tab-btn.active{color:var(--accent);border-bottom-color:var(--accent)}
+.tab-btn:hover{color:var(--ink)}
+.tab-panel{display:none}
+.tab-panel.active{display:block;animation:fadeUp .3s ease}
+@keyframes fadeUp{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:translateY(0)}}
+.sec-title{font-size:.72rem;letter-spacing:3px;color:var(--muted);text-transform:uppercase;margin-bottom:14px;display:flex;align-items:center;gap:10px}
+.sec-title::after{content:'';flex:1;height:1px;background:var(--border)}
+/* HOOK CHART */
+.hook-grid{display:grid;grid-template-columns:repeat(5,1fr);gap:8px;margin-bottom:40px}
+.hook-cell{background:var(--card);border:1px solid var(--border);border-radius:6px;padding:10px 6px;text-align:center;transition:transform .15s,box-shadow .15s}
+.hook-cell:hover{transform:translateY(-2px);box-shadow:0 4px 12px rgba(0,0,0,.08)}
+.hc-num{font-family:'Space Mono',monospace;font-size:1.3rem;font-weight:700;color:var(--accent)}
+.hc-let{font-family:'Space Mono',monospace;font-size:.68rem;color:var(--muted);margin-top:2px}
+.hc-zh{font-size:.78rem;margin-top:2px}
+.hc-tip{font-size:.62rem;color:var(--muted);margin-top:3px;line-height:1.3}
+/* PEG GRID */
+.peg-controls{display:flex;gap:10px;align-items:center;margin-bottom:16px;flex-wrap:wrap}
+.peg-search{flex:1;min-width:140px;font-family:'Space Mono',monospace;font-size:.85rem;border:1.5px solid var(--ink);background:var(--card);padding:7px 12px;border-radius:4px;outline:none;color:var(--ink)}
+.range-btn{padding:7px 14px;font-size:.8rem;font-family:'Noto Serif TC',serif;border:1.5px solid var(--border);background:var(--card);border-radius:4px;cursor:pointer;color:var(--muted);transition:all .15s}
+.range-btn.active,.range-btn:hover{border-color:var(--accent);color:var(--accent)}
+.peg-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px}
+.peg-card{background:var(--card);border:1.5px solid var(--border);border-radius:6px;padding:12px 14px;transition:transform .15s,box-shadow .15s,border-color .15s}
+.peg-card:hover{transform:translateY(-2px);box-shadow:0 4px 14px rgba(0,0,0,.09);border-color:var(--gold)}
+.pc-num{font-family:'Space Mono',monospace;font-size:1.1rem;font-weight:700;color:var(--accent);line-height:1}
+.pc-en{font-size:.88rem;font-weight:700;margin-top:4px;color:var(--ink)}
+.pc-zh{font-size:.78rem;color:var(--muted);margin-top:2px;line-height:1.4}
+.pc-hook{font-size:.7rem;color:var(--muted);margin-top:6px;padding-top:5px;border-top:1px dashed var(--border);font-style:italic;line-height:1.4}
+/* INPUT BOX */
+.input-box{background:var(--card);border:2px solid var(--ink);border-radius:2px;padding:28px 28px 20px;box-shadow:5px 5px 0 var(--ink);margin-bottom:28px}
+.input-row{display:flex;gap:10px;align-items:stretch}
+#numInput{flex:1;font-family:'Space Mono',monospace;font-size:1.5rem;letter-spacing:4px;border:none;border-bottom:2px solid var(--ink);background:transparent;color:var(--ink);padding:6px 0;outline:none}
+#numInput::placeholder{color:rgba(0,0,0,.2);letter-spacing:2px;font-size:1rem}
+.gen-btn{background:var(--accent);color:white;border:none;padding:0 22px;font-family:'Noto Serif TC',serif;font-size:.95rem;font-weight:700;cursor:pointer;border-radius:2px;transition:background .15s;white-space:nowrap}
+.gen-btn:hover{background:#a93226}
+.gen-btn:disabled{background:var(--muted);cursor:not-allowed}
+.chips{display:flex;gap:6px;flex-wrap:wrap;margin-top:12px}
+.chip{font-family:'Space Mono',monospace;font-size:.75rem;border:1px solid var(--muted);padding:3px 10px;border-radius:20px;cursor:pointer;color:var(--muted);transition:all .15s}
+.chip:hover{border-color:var(--accent);color:var(--accent)}
+.err{color:var(--accent);font-size:.85rem;margin-top:8px;display:none}
+.result-box{display:none;animation:fadeUp .4s ease}
+.decode-strip{display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin-bottom:22px}
+.ds-origin{font-family:'Space Mono',monospace;font-size:1.2rem;font-weight:700;color:var(--accent);letter-spacing:4px;align-self:center}
+.ds-arrow{color:var(--muted);font-size:1rem;align-self:center}
+.ds-pair{background:var(--ink);color:var(--paper);border-radius:4px;padding:8px 14px;text-align:center}
+.ds-pair .dp-n{font-family:'Space Mono',monospace;font-size:1.1rem;font-weight:700;color:var(--gold)}
+.ds-pair .dp-w{font-size:.88rem;margin-top:3px}
+.story-box{background:var(--card);border:2px solid var(--ink);border-radius:2px;padding:28px;box-shadow:5px 5px 0 var(--gold);margin-bottom:20px}
+.sb-label{font-family:'Space Mono',monospace;font-size:.7rem;letter-spacing:2px;color:var(--accent);margin-bottom:14px}
+#storyText{font-size:1.02rem;line-height:2.1}
+.recall-box{border:1.5px dashed var(--muted);border-radius:4px;padding:20px}
+.rb-label{font-size:.75rem;color:var(--muted);letter-spacing:1px;margin-bottom:12px}
+.rq{font-size:.9rem;padding:9px 12px;background:white;border-radius:4px;border-left:3px solid var(--accent);cursor:pointer;margin-bottom:7px;position:relative;transition:background .15s}
+.rq:hover{background:#fef9f0}
+.rq .rq-hint{position:absolute;right:10px;top:50%;transform:translateY(-50%);font-size:.65rem;color:var(--muted)}
+.rq .rq-ans{display:none;margin-top:6px;color:var(--accent);font-weight:700;font-family:'Space Mono',monospace}
+.rq.open .rq-ans{display:block}
+.rq.open .rq-hint{display:none}
+/* LIST */
+.list-input-box{background:var(--card);border:2px solid var(--ink);border-radius:2px;padding:28px;box-shadow:5px 5px 0 var(--ink);margin-bottom:28px}
+.list-input-box textarea{width:100%;min-height:110px;font-family:'Noto Serif TC',serif;font-size:.95rem;border:1.5px solid var(--border);border-radius:4px;background:white;padding:10px 14px;resize:vertical;outline:none;color:var(--ink);line-height:1.7}
+.list-input-box textarea:focus{border-color:var(--ink)}
+.list-hint{font-size:.8rem;color:var(--muted);margin-top:6px;margin-bottom:14px}
+.list-opts{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-bottom:14px}
+.list-opts label{font-size:.85rem;color:var(--muted)}
+.start-num-input{font-family:'Space Mono',monospace;font-size:.9rem;width:60px;border:1.5px solid var(--border);background:var(--card);padding:5px 8px;border-radius:4px;outline:none;color:var(--ink);text-align:center}
+.peg-story-list{display:none;animation:fadeUp .4s ease}
+.peg-item{display:grid;grid-template-columns:80px 1fr;gap:0;margin-bottom:10px;background:var(--card);border:1.5px solid var(--border);border-radius:6px;overflow:hidden}
+.pi-num-col{background:var(--ink);color:white;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:16px 8px;text-align:center}
+.pi-num-col .pin{font-family:'Space Mono',monospace;font-size:1.4rem;font-weight:700;color:var(--gold)}
+.pi-num-col .piw{font-size:.72rem;color:rgba(255,255,255,.7);margin-top:3px;line-height:1.3}
+.pi-story{padding:14px 16px;font-size:.92rem;line-height:1.8}
+.pi-target{font-weight:700;color:var(--accent)}
+.pi-hook-name{color:var(--gold);font-weight:700}
+/* DOTS */
+.dots{display:inline-flex;gap:3px;align-items:center}
+.dots span{width:5px;height:5px;background:white;border-radius:50%;animation:dot 1.2s infinite}
+.dots span:nth-child(2){animation-delay:.2s}
+.dots span:nth-child(3){animation-delay:.4s}
+@keyframes dot{0%,80%,100%{opacity:.2;transform:scale(.8)}40%{opacity:1;transform:scale(1)}}
+footer{text-align:center;color:var(--muted);font-size:.72rem;margin-top:64px;letter-spacing:1px}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<div class="hdr">
+  <div class="hdr-tag">Major System · Peg System · 字鉤掛鉤記憶術</div>
+  <h1>數字變<em>故事</em>，故事變記憶</h1>
+  <p>字鉤（Major）+ 掛鉤（Peg）雙系統　記數字、記清單、記任何東西</p>
+</div>
+
+<div class="tabs">
+  <button class="tab-btn active" onclick="switchTab('peg',this)">📌 掛鉤圖像庫 1–99</button>
+  <button class="tab-btn" onclick="switchTab('num',this)">🔢 數字記憶</button>
+  <button class="tab-btn" onclick="switchTab('list',this)">📋 清單記憶</button>
+  <button class="tab-btn" onclick="switchTab('ref',this)">🔑 字鉤速查</button>
+</div>
+
+<!-- TAB PEG -->
+<div class="tab-panel active" id="tab-peg">
+  <p style="font-size:.85rem;color:var(--muted);margin-bottom:18px;line-height:1.7">每個數字都有一個固定的代表圖像（由子音推導而來）。記住這些圖像後，把「掛鉤圖像」和「要記的東西」做一個瘋狂互動畫面，就能記住順序。</p>
+  <div class="peg-controls">
+    <input class="peg-search" id="pegSearch" placeholder="搜尋數字或英文詞..." oninput="filterPegs()">
+    <button class="range-btn active" id="rb1" onclick="filterRange(1,20,this)">1–20</button>
+    <button class="range-btn" id="rb2" onclick="filterRange(21,50,this)">21–50</button>
+    <button class="range-btn" id="rb3" onclick="filterRange(51,99,this)">51–99</button>
+    <button class="range-btn" id="rb4" onclick="filterRange(1,99,this)">全部</button>
+  </div>
+  <div class="peg-grid" id="pegGrid"></div>
+</div>
+
+<!-- TAB NUM -->
+<div class="tab-panel" id="tab-num">
+  <div class="input-box">
+    <div style="font-size:.78rem;letter-spacing:1px;color:var(--muted);margin-bottom:10px">▌ 輸入要記憶的數字串</div>
+    <div class="input-row">
+      <input type="text" id="numInput" placeholder="如：0912345678" inputmode="numeric" maxlength="20">
+      <button class="gen-btn" id="genBtn" onclick="genNumber()">生成故事</button>
+    </div>
+    <div class="chips">
+      <span class="chip" onclick="document.getElementById('numInput').value='0912345678'">手機號碼</span>
+      <span class="chip" onclick="document.getElementById('numInput').value='19681121'">生日</span>
+      <span class="chip" onclick="document.getElementById('numInput').value='28825252'">書中範例</span>
+      <span class="chip" onclick="document.getElementById('numInput').value='0800092000'">客服專線</span>
+    </div>
+    <div class="err" id="numErr"></div>
+  </div>
+  <div class="result-box" id="numResult">
+    <div class="sec-title">拆解配對</div>
+    <div class="decode-strip" id="decodeStrip"></div>
+    <div class="story-box">
+      <div class="sb-label">▌ AI 生成記憶故事</div>
+      <div id="storyText"></div>
+    </div>
+    <div class="recall-box">
+      <div class="rb-label">▌ 回憶測驗（點擊看答案）</div>
+      <div id="recallQs"></div>
+    </div>
+  </div>
+</div>
+
+<!-- TAB LIST -->
+<div class="tab-panel" id="tab-list">
+  <div class="list-input-box">
+    <div style="font-size:.78rem;letter-spacing:1px;color:var(--muted);margin-bottom:10px">▌ 輸入要按順序記住的清單（每行一項）</div>
+    <textarea id="listInput" placeholder="例如：
+牛奶
+雞蛋
+麵包
+蘋果
+咖啡"></textarea>
+    <div class="list-hint">每項會配上對應數字的掛鉤圖像，AI 生成兩者的互動記憶畫面</div>
+    <div class="list-opts">
+      <label>從第</label>
+      <input class="start-num-input" id="startNum" type="number" min="1" max="90" value="1">
+      <label>號掛鉤開始</label>
+    </div>
+    <button class="gen-btn" id="listBtn" onclick="genList()" style="padding:10px 28px;font-size:.95rem">生成掛鉤記憶</button>
+    <div class="err" id="listErr"></div>
+  </div>
+  <div class="peg-story-list" id="listResult"></div>
+</div>
+
+<!-- TAB REF -->
+<div class="tab-panel" id="tab-ref">
+  <div class="sec-title">字鉤速查（子音對應數字）</div>
+  <div class="hook-grid" id="hookGrid"></div>
+  <div style="background:var(--card);border:1.5px solid var(--border);border-radius:6px;padding:20px;margin-top:8px">
+    <div style="font-size:.8rem;font-weight:700;margin-bottom:10px">使用規則</div>
+    <ul style="font-size:.82rem;color:var(--muted);line-height:2.2;padding-left:1.2em">
+      <li>只看<strong style="color:var(--ink)">子音</strong>，忽略母音（a/e/i/o/u）</li>
+      <li>每個子音對應一個數字，兩個數字合成一個圖像詞</li>
+      <li>Knife = N(2) + F(8) = <strong style="color:var(--accent)">28</strong></li>
+      <li>Fan = F(8) + N(2) = <strong style="color:var(--accent)">82</strong></li>
+      <li>Lion = L(5) + N(2) = <strong style="color:var(--accent)">52</strong></li>
+    </ul>
+  </div>
+</div>
+
+</div>
+<footer>字鉤記憶術 · Major System + Peg System</footer>
+
+<script>
+const hookDefs=[
+  {num:0,letters:'s, z',zhuyin:'ㄙ ㄒ',tip:'S扭成O型環'},
+  {num:1,letters:'d, t',zhuyin:'ㄊ ㄉ',tip:'T中間有直線'},
+  {num:2,letters:'n',zhuyin:'ㄋ',tip:'n為兩條直線'},
+  {num:3,letters:'m',zhuyin:'ㄇ',tip:'m轉90度為3'},
+  {num:4,letters:'r',zhuyin:'ㄖ ㄦ',tip:'4去三角像r'},
+  {num:5,letters:'l',zhuyin:'ㄌ',tip:'L轉90度像5'},
+  {num:6,letters:'j, sh',zhuyin:'ㄓㄔㄕㄐ',tip:'J是6的鏡像'},
+  {num:7,letters:'k, g',zhuyin:'ㄎ ㄍ',tip:'K可分割成兩個7'},
+  {num:8,letters:'f, v',zhuyin:'ㄈ',tip:'F草寫像兩圈'},
+  {num:9,letters:'p, b',zhuyin:'ㄅ ㄆ',tip:'b/P是9的鏡像'},
+];
+
+const pegs={
+  1:{en:'Tea',zh:'一杯熱茶',hook:'1→T → Tea（一杯冒煙的熱茶）'},
+  2:{en:'Noah',zh:'諾亞（方舟）',hook:'2→N → Noah（諾亞帶動物登上方舟）'},
+  3:{en:'Mow',zh:'除草機',hook:'3→M → Mow（轟隆隆的除草機）'},
+  4:{en:'Row',zh:'划船',hook:'4→R → Row（奮力划槳的划船手）'},
+  5:{en:'Law',zh:'法官',hook:'5→L → Law（敲槌的威嚴法官）'},
+  6:{en:'Shoe',zh:'大鞋子',hook:'6→Sh → Shoe（一隻超臭的巨大鞋子）'},
+  7:{en:'Cow',zh:'乳牛',hook:'7→K → Cow（黑白花紋的大乳牛）'},
+  8:{en:'Ivy',zh:'常春藤',hook:'8→V → Ivy（爬滿牆壁的常春藤）'},
+  9:{en:'Pie',zh:'蘋果派',hook:'9→P → Pie（熱騰騰的大蘋果派）'},
+  10:{en:'Toes',zh:'腳趾',hook:'1+0→T+S → Toes（十根彎曲的醜腳趾）'},
+  11:{en:'Toad',zh:'蟾蜍',hook:'1+1→T+T → Toad（鼓著肚子的大蟾蜍）'},
+  12:{en:'Tin',zh:'錫罐',hook:'1+2→T+N → Tin（空錫罐在地上滾動）'},
+  13:{en:'Tomb',zh:'墳墓',hook:'1+3→T+M → Tomb（荒野中的神秘墳墓）'},
+  14:{en:'Tire',zh:'輪胎',hook:'1+4→T+R → Tire（一個滾動的大輪胎）'},
+  15:{en:'Tail',zh:'尾巴',hook:'1+5→T+L → Tail（蓬鬆搖擺的大尾巴）'},
+  16:{en:'Dish',zh:'大盤子',hook:'1+6→T+Sh → Dish（碎裂的大盤子）'},
+  17:{en:'Tack',zh:'圖釘',hook:'1+7→T+K → Tack（刺破腳底的圖釘）'},
+  18:{en:'TV',zh:'電視機',hook:'1+8→T+V → TV（老舊的CRT電視）'},
+  19:{en:'Tub',zh:'浴缸',hook:'1+9→T+B → Tub（裝滿水的老舊浴缸）'},
+  20:{en:'Nose',zh:'大鼻子',hook:'2+0→N+S → Nose（又大又紅的鼻子）'},
+  21:{en:'Net',zh:'漁網',hook:'2+1→N+T → Net（撈魚的大漁網）'},
+  22:{en:'Nun',zh:'修女',hook:'2+2→N+N → Nun（穿黑白袍的嚴肅修女）'},
+  23:{en:'Gnome',zh:'地精',hook:'2+3→N+M → Gnome（帶紅帽的頑皮地精）'},
+  24:{en:'Nero',zh:'尼祿',hook:'2+4→N+R → Nero（彈琴看城市燃燒的尼祿）'},
+  25:{en:'Nail',zh:'大釘子',hook:'2+5→N+L → Nail（鏽跡斑斑的大釘子）'},
+  26:{en:'Notch',zh:'缺口',hook:'2+6→N+Ch → Notch（牆上神秘的缺口）'},
+  27:{en:'Neck',zh:'長脖子',hook:'2+7→N+K → Neck（纏滿項鍊的長脖子）'},
+  28:{en:'Knife',zh:'廚師刀',hook:'2+8→N+F → Knife（閃亮的廚師刀）'},
+  29:{en:'Knob',zh:'門把',hook:'2+9→N+B → Knob（鬆動的老舊門把）'},
+  30:{en:'Moose',zh:'駝鹿',hook:'3+0→M+S → Moose（碩大的北美駝鹿）'},
+  31:{en:'Maid',zh:'女傭',hook:'3+1→M+T → Maid（穿圍裙端盤子的女傭）'},
+  32:{en:'Moon',zh:'滿月',hook:'3+2→M+N → Moon（又大又圓的滿月）'},
+  33:{en:'Mime',zh:'默劇演員',hook:'3+3→M+M → Mime（被困玻璃箱的默劇演員）'},
+  34:{en:'Mower',zh:'電動除草機',hook:'3+4→M+R → Mower（一台失控的電動除草機）'},
+  35:{en:'Mule',zh:'倔強騾子',hook:'3+5→M+L → Mule（怎樣拉都不動的大騾子）'},
+  36:{en:'Match',zh:'火柴',hook:'3+6→M+Ch → Match（點燃的火柴）'},
+  37:{en:'Mug',zh:'馬克杯',hook:'3+7→M+G → Mug（超大的馬克杯）'},
+  38:{en:'Movie',zh:'電影',hook:'3+8→M+V → Movie（電影院的大銀幕）'},
+  39:{en:'Map',zh:'藏寶地圖',hook:'3+9→M+P → Map（破舊的藏寶地圖）'},
+  40:{en:'Rose',zh:'玫瑰',hook:'4+0→R+S → Rose（一朵鮮紅玫瑰）'},
+  41:{en:'Rat',zh:'大老鼠',hook:'4+1→R+T → Rat（一隻肥大的巨鼠）'},
+  42:{en:'Rhino',zh:'犀牛',hook:'4+2→R+N → Rhino（狂奔的大犀牛）'},
+  43:{en:'Ram',zh:'公羊',hook:'4+3→R+M → Ram（用角攻擊的公羊）'},
+  44:{en:'Roar',zh:'吼聲',hook:'4+4→R+R → Roar（獅子張大嘴巴怒吼）'},
+  45:{en:'Rail',zh:'鐵軌',hook:'4+5→R+L → Rail（向前延伸的長鐵軌）'},
+  46:{en:'Roach',zh:'蟑螂',hook:'4+6→R+Ch → Roach（一隻超大的蟑螂）'},
+  47:{en:'Rock',zh:'巨石',hook:'4+7→R+K → Rock（一塊巨大的圓形岩石）'},
+  48:{en:'Roof',zh:'漏水屋頂',hook:'4+8→R+F → Roof（一個漏水的舊屋頂）'},
+  49:{en:'Rope',zh:'粗麻繩',hook:'4+9→R+B → Rope（一條粗麻繩）'},
+  50:{en:'Lasso',zh:'套索',hook:'5+0→L+S → Lasso（牛仔甩動的套索）'},
+  51:{en:'Light',zh:'燈光',hook:'5+1→L+T → Light（刺眼的強烈燈光）'},
+  52:{en:'Lion',zh:'雄獅',hook:'5+2→L+N → Lion（張口怒吼的雄獅）'},
+  53:{en:'Lamb',zh:'小白羊',hook:'5+3→L+M → Lamb（一隻鬆軟的小白羊）'},
+  54:{en:'Lure',zh:'魚餌',hook:'5+4→L+R → Lure（閃亮的釣魚餌）'},
+  55:{en:'Lily',zh:'百合花',hook:'5+5→L+L → Lily（一朵純白的大百合）'},
+  56:{en:'Leash',zh:'牽繩',hook:'5+6→L+Sh → Leash（皮革寵物牽繩）'},
+  57:{en:'Lock',zh:'大鐵鎖',hook:'5+7→L+K → Lock（一把生鏽的大鐵鎖）'},
+  58:{en:'Leaf',zh:'大葉子',hook:'5+8→L+F → Leaf（一片巨大的綠葉）'},
+  59:{en:'Lip',zh:'紅嘴唇',hook:'5+9→L+B → Lip（塗了紅唇膏的厚嘴唇）'},
+  60:{en:'Cheese',zh:'起司',hook:'6+0→Ch+S → Cheese（一大塊黃色起司）'},
+  61:{en:'Cheetah',zh:'獵豹',hook:'6+1→Ch+T → Cheetah（奔跑中的獵豹）'},
+  62:{en:'Chain',zh:'鐵鏈',hook:'6+2→Ch+N → Chain（粗重的鐵鏈）'},
+  63:{en:'Gem',zh:'寶石',hook:'6+3→Ch+M → Gem（閃亮的大寶石）'},
+  64:{en:'Chair',zh:'搖晃椅子',hook:'6+4→Ch+R → Chair（搖晃的老舊椅子）'},
+  65:{en:'Jail',zh:'監獄',hook:'6+5→J+L → Jail（鐵窗後的囚犯）'},
+  66:{en:'Judge',zh:'法官',hook:'6+6→J+J → Judge（敲槌宣判的威嚴法官）'},
+  67:{en:'Jug',zh:'陶製水壺',hook:'6+7→J+G → Jug（裝滿水的陶製水壺）'},
+  68:{en:'Chef',zh:'主廚',hook:'6+8→Sh+F → Chef（揮動鍋鏟的主廚）'},
+  69:{en:'Ship',zh:'巨型船艦',hook:'6+9→Sh+B → Ship（大海上的巨型船艦）'},
+  70:{en:'Goose',zh:'兇猛的鵝',hook:'7+0→G+S → Goose（一隻追人的大鵝）'},
+  71:{en:'Cat',zh:'肥貓',hook:'7+1→K+T → Cat（一隻慵懶的大肥貓）'},
+  72:{en:'Cone',zh:'冰淇淋捲筒',hook:'7+2→K+N → Cone（一個冰淇淋捲筒）'},
+  73:{en:'Comb',zh:'梳子',hook:'7+3→K+M → Comb（一把密齒梳子）'},
+  74:{en:'Car',zh:'跑車',hook:'7+4→K+R → Car（一輛急速飆車的跑車）'},
+  75:{en:'Coal',zh:'燃燒煤炭',hook:'7+5→K+L → Coal（一塊燃燒的煤炭）'},
+  76:{en:'Cage',zh:'獸籠',hook:'7+6→K+J → Cage（關著猛獸的大籠子）'},
+  77:{en:'Cake',zh:'大蛋糕',hook:'7+7→K+K → Cake（插著蠟燭的大蛋糕）'},
+  78:{en:'Coffee',zh:'濃縮咖啡',hook:'7+8→K+F → Coffee（一杯冒煙的濃縮咖啡）'},
+  79:{en:'Cap',zh:'棒球帽',hook:'7+9→K+B → Cap（一頂歪戴的棒球帽）'},
+  80:{en:'Face',zh:'誇張表情臉',hook:'8+0→F+S → Face（一張誇張表情的大臉）'},
+  81:{en:'Foot',zh:'彩色襪子大腳',hook:'8+1→F+T → Foot（穿著彩色襪子的大腳）'},
+  82:{en:'Fan',zh:'快速搖擺扇子',hook:'8+2→F+N → Fan（一把快速搖擺的扇子）'},
+  83:{en:'Foam',zh:'滿溢泡泡浴',hook:'8+3→F+M → Foam（滿溢的泡泡浴）'},
+  84:{en:'Fur',zh:'毛皮大衣',hook:'8+4→F+R → Fur（一件蓬鬆的動物毛皮大衣）'},
+  85:{en:'Fly',zh:'嗡嗡蒼蠅',hook:'8+5→F+L → Fly（一隻超大的嗡嗡蒼蠅）'},
+  86:{en:'Fish',zh:'跳躍的魚',hook:'8+6→F+Sh → Fish（在空中跳躍的魚）'},
+  87:{en:'Fog',zh:'濃霧',hook:'8+7→F+G → Fog（伸手不見五指的濃霧）'},
+  88:{en:'Fife',zh:'橫笛',hook:'8+8→F+F → Fife（演奏橫笛的軍樂手）'},
+  89:{en:'FBI',zh:'FBI特工',hook:'8+9→F+B → FBI（穿黑西裝的FBI特工）'},
+  90:{en:'Pizza',zh:'熱騰騰披薩',hook:'9+0→P+S → Pizza（一塊熱騰騰的大披薩）'},
+  91:{en:'Boat',zh:'顛簸小船',hook:'9+1→B+T → Boat（在浪中顛簸的小船）'},
+  92:{en:'Bone',zh:'大骨頭',hook:'9+2→B+N → Bone（狗狗最愛的大骨頭）'},
+  93:{en:'Bomb',zh:'圓形炸彈',hook:'9+3→B+M → Bomb（冒著煙的圓形炸彈）'},
+  94:{en:'Beer',zh:'泡泡冰啤酒',hook:'9+4→B+R → Beer（一杯泡泡滿溢的冰啤酒）'},
+  95:{en:'Ball',zh:'彈跳大紅球',hook:'9+5→B+L → Ball（一顆彈跳中的大紅球）'},
+  96:{en:'Beach',zh:'熱帶海灘',hook:'9+6→B+Ch → Beach（陽光閃耀的熱帶海灘）'},
+  97:{en:'Book',zh:'厚重古書',hook:'9+7→B+K → Book（一本厚重的古老書籍）'},
+  98:{en:'Beef',zh:'多汁烤牛排',hook:'9+8→B+F → Beef（一塊多汁的烤牛排）'},
+  99:{en:'Baby',zh:'咯咯笑嬰兒',hook:'9+9→B+B → Baby（一個咯咯笑的可愛嬰兒）'},
+};
+
+const wordMap={
+  '00':['行星','信箱','小熊'],'01':['喜帖','鞋帶','仙桃'],'02':['仙女','犀牛','新娘'],
+  '03':['熊貓','酸梅','校門'],'04':['杏仁','鹹肉','蝦仁'],'05':['司令','香爐','雪梨'],
+  '06':['西裝','刑警','相機'],'07':['香菇','香瓜','膝蓋'],'08':['稀飯','沙發','下腹'],
+  '09':['相片','算盤','下巴'],'10':['土司','大象','大蒜'],'11':['電燈','地毯','蛋塔'],
+  '12':['鴕鳥','電腦','鐵牛'],'13':['鐵馬','達摩','藤蔓'],'14':['鐵人','銅人','胎兒'],
+  '15':['螳螂','田螺','陀螺'],'16':['燉雞','電鋸','提琴'],'17':['坦克','冬瓜'],
+  '18':['豆腐','冬粉'],'19':['大餅','燈泡','天平'],'20':['女鞋','奶昔','奶酥'],
+  '21':['黏土','牛頓','農田'],'22':['牛奶','牛腩'],'23':['奶媽','糯米'],
+  '24':['牛耳','牛肉'],'25':['奴隸','年輪'],'26':['哪吒','牛筋','奶嘴'],
+  '27':['內科','內褲','紐扣'],'28':['農夫','奶粉'],'29':['尿布','泥巴','牛排'],
+  '30':['貓熊','麵線','毛蟹'],'31':['馬達','木炭','馬桶'],'32':['瑪瑙','蠻牛'],
+  '33':['面膜','媽媽','木馬'],'34':['木耳','貓耳'],'35':['馬路','毛驢'],
+  '36':['麻將','面具','米粥'],'37':['馬克杯','米果','米糕'],'38':['毛髮','木筏','米粉'],
+  '39':['抹布','麵包','毛筆'],'40':['人像','肉絲','肉鬆'],'41':['熱湯','耳朵','軟糖'],
+  '42':['乳牛'],'43':['肉麻','軟木'],'44':['人瑞','乳兒'],'45':['乳酪','熔爐'],
+  '46':['耳機','乳豬','日記'],'47':['熱狗','耳蝸','肉乾'],'48':['染髮','乳房','熱風'],
+  '49':['軟片','絨布','肉包'],'50':['龍蝦','流星','螺絲'],'51':['滷蛋','領帶','路燈'],
+  '52':['老牛','犁牛'],'53':['喇嘛','涼麵','拉麵'],'54':['鍊乳','老人','伶人'],
+  '55':['榴槤','琉璃'],'56':['靈芝','冷氣','領結'],'57':['綠卡','勞工','狼狗'],
+  '58':['樓房','禮服','旅費'],'59':['蘿蔔','喇叭','蠟筆'],'60':['豬心','紙箱','膠鞋'],
+  '61':['炸彈','豬蹄','燭臺'],'62':['樟腦','淑女'],'63':['積木','睫毛','雞毛'],
+  '64':['巨人','雞肉'],'65':['石榴','劍龍','蟑螂'],'66':['鑽戒','炸雞','茄子'],
+  '67':['竹筷','夾克','醬瓜'],'68':['假髮','竹筏'],'69':['豬鼻','鍵盤','棋盤'],
+  '70':['光纖','狗血','咳嗽'],'71':['卡帶','刻刀','果凍'],'72':['克寧','蝸牛'],
+  '73':['孔明','古墓','拱門'],'74':['客人','烤肉'],'75':['恐龍','可樂','骷髏'],
+  '76':['考試','稿紙','弓箭'],'77':['可可','鋼盔','苦瓜'],'78':['咖啡','客飯'],
+  '79':['卡片','鋼筆'],'80':['粉絲','蜂箱','繁星'],'81':['飯糰','浮筒','飛彈'],
+  '82':['蜂鳥','肥牛'],'83':['發霉','蜂蜜'],'84':['犯人','肥肉','蜂王乳'],
+  '85':['鳳梨','飯粒','肥料'],'86':['髮夾','番茄','肥皂'],'87':['發糕','飯館','法官'],
+  '88':['蜂房','狒狒'],'89':['發票','浮標','粉筆'],'90':['披薩','跑鞋','冰箱'],
+  '91':['皮蛋','葡萄','鼻涕'],'92':['貧農','伴娘'],'93':['泡沫','斑馬','泡麵'],
+  '94':['被褥','哺乳'],'95':['檳榔','芭樂'],'96':['報紙','板擦','杯子'],
+  '97':['貝殼','餅乾'],'98':['泡芙','蝙蝠','屏風'],'99':['琵琶','皮包'],
+};
+
+// TABS
+function switchTab(id,el){
+  document.querySelectorAll('.tab-panel').forEach(p=>p.classList.remove('active'));
+  document.querySelectorAll('.tab-btn').forEach(b=>b.classList.remove('active'));
+  document.getElementById('tab-'+id).classList.add('active');
+  el.classList.add('active');
+}
+
+// PEG GRID
+function renderPegGrid(filter='',range=[1,99]){
+  const g=document.getElementById('pegGrid');
+  g.innerHTML='';
+  const f=filter.trim().toLowerCase();
+  let cnt=0;
+  for(let n=range[0];n<=range[1];n++){
+    const p=pegs[n]; if(!p) continue;
+    if(f){
+      if(!String(n).includes(f)&&!p.en.toLowerCase().includes(f)&&!p.zh.includes(f)) continue;
+    }
+    const c=document.createElement('div');
+    c.className='peg-card';
+    c.innerHTML=`<div class="pc-num">${n}</div><div class="pc-en">${p.en}</div><div class="pc-zh">${p.zh}</div><div class="pc-hook">${p.hook}</div>`;
+    g.appendChild(c); cnt++;
+  }
+  if(!cnt) g.innerHTML='<div style="color:var(--muted);font-size:.85rem;padding:12px">沒有找到符合的掛鉤</div>';
+}
+
+function filterPegs(){
+  const f=document.getElementById('pegSearch').value;
+  renderPegGrid(f,[1,99]);
+  document.querySelectorAll('.range-btn').forEach(b=>b.classList.remove('active'));
+}
+
+function filterRange(a,b,el){
+  document.getElementById('pegSearch').value='';
+  document.querySelectorAll('.range-btn').forEach(btn=>btn.classList.remove('active'));
+  el.classList.add('active');
+  renderPegGrid('',[a,b]);
+}
+
+// HOOK GRID
+function renderHookGrid(){
+  const g=document.getElementById('hookGrid');
+  hookDefs.forEach(h=>{
+    const c=document.createElement('div');
+    c.className='hook-cell';
+    c.innerHTML=`<div class="hc-num">${h.num}</div><div class="hc-let">${h.letters}</div><div class="hc-zh">${h.zhuyin}</div><div class="hc-tip">${h.tip}</div>`;
+    g.appendChild(c);
+  });
+}
+
+// NUMBER
+function getWord(pair){const ws=wordMap[pair];return ws?ws[Math.floor(Math.random()*ws.length)]:null;}
+
+async function genNumber(){
+  const digits=document.getElementById('numInput').value.replace(/\D/g,'');
+  const errEl=document.getElementById('numErr');
+  errEl.style.display='none';
+  if(digits.length<2){errEl.textContent='請輸入至少 2 個數字';errEl.style.display='block';return;}
+  const btn=document.getElementById('genBtn');
+  btn.disabled=true;
+  btn.innerHTML='<span class="dots"><span></span><span></span><span></span></span>';
+  const pairs=[];
+  for(let i=0;i<digits.length;i+=2){
+    const p=digits.slice(i,i+2);
+    if(p.length===2) pairs.push({pair:p,word:getWord(p)||'???'});
+  }
+  // render decode
+  const strip=document.getElementById('decodeStrip');
+  strip.innerHTML='';
+  const o=document.createElement('div');o.className='ds-origin';o.textContent=digits;strip.appendChild(o);
+  const ar=document.createElement('div');ar.className='ds-arrow';ar.textContent='→';strip.appendChild(ar);
+  pairs.forEach((p,i)=>{
+    const c=document.createElement('div');c.className='ds-pair';
+    c.innerHTML=`<div class="dp-n">${p.pair}</div><div class="dp-w">${p.word}</div>`;
+    strip.appendChild(c);
+    if(i<pairs.length-1){const pl=document.createElement('div');pl.className='ds-arrow';pl.textContent='+';strip.appendChild(pl);}
+  });
+  try{
+    const desc=pairs.map((p,i)=>`第${i+1}個：「${p.word}」= 數字 ${p.pair}`).join('\n');
+    const prompt=`你是記憶術故事大師。把數字「${digits}」拆解後對應這些圖像：\n${desc}\n\n請按順序把這些圖像串成一個荒唐誇張、動作連貫的繁體中文記憶故事（150-200字，台灣口語，直接開始，不要前言）。`;
+    const res=await fetch('https://api.anthropic.com/v1/messages',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({model:'claude-sonnet-4-20250514',max_tokens:1000,messages:[{role:'user',content:prompt}]})});
+    const data=await res.json();
+    if(!res.ok) throw new Error();
+    let text=data.content?.find(b=>b.type==='text')?.text||'';
+    pairs.forEach(p=>{if(p.word!=='???') text=text.replace(new RegExp(p.word,'g'),`<strong style="color:var(--accent);border-bottom:2px solid var(--gold)">${p.word}</strong>`);});
+    document.getElementById('storyText').innerHTML=text;
+    // recall
+    const rq=document.getElementById('recallQs');rq.innerHTML='';
+    pairs.forEach((p,i)=>{
+      const q=document.createElement('div');q.className='rq';
+      q.innerHTML=`第 ${i+1} 個畫面（${p.word}）代表哪兩個數字？<span class="rq-hint">點擊揭曉</span><div class="rq-ans">→ ${p.pair}</div>`;
+      q.onclick=()=>q.classList.toggle('open');rq.appendChild(q);
+    });
+    const qf=document.createElement('div');qf.className='rq';
+    qf.innerHTML=`完整數字串是？<span class="rq-hint">點擊揭曉</span><div class="rq-ans">→ ${pairs.map(p=>p.pair).join('')}</div>`;
+    qf.onclick=()=>qf.classList.toggle('open');rq.appendChild(qf);
+    const res2=document.getElementById('numResult');res2.style.display='block';res2.scrollIntoView({behavior:'smooth',block:'start'});
+  }catch(e){errEl.textContent='故事生成失敗，請稍後再試';errEl.style.display='block';}
+  btn.disabled=false;btn.textContent='生成故事';
+}
+
+// LIST
+async function genList(){
+  const raw=document.getElementById('listInput').value.trim();
+  const errEl=document.getElementById('listErr');errEl.style.display='none';
+  const items=raw.split('\n').map(s=>s.trim()).filter(Boolean);
+  if(!items.length){errEl.textContent='請輸入至少一項';errEl.style.display='block';return;}
+  if(items.length>20){errEl.textContent='最多支援 20 項';errEl.style.display='block';return;}
+  const start=parseInt(document.getElementById('startNum').value)||1;
+  const btn=document.getElementById('listBtn');
+  btn.disabled=true;
+  btn.innerHTML='<span class="dots"><span></span><span></span><span></span></span>';
+  const pairs=items.map((item,i)=>{
+    const num=start+i; const peg=pegs[num];
+    return{num,item,en:peg?peg.en.split('/')[0].trim():String(num),zh:peg?peg.zh.split('（')[0].split('、')[0]:''};
+  });
+  const result=document.getElementById('listResult');
+  result.style.display='block';
+  result.innerHTML='<div style="color:var(--muted);font-size:.85rem;padding:8px">正在生成互動畫面...</div>';
+  result.scrollIntoView({behavior:'smooth',block:'start'});
+  try{
+    const pairsDesc=pairs.map(p=>`位置 ${p.num}（掛鉤：${p.en}，${p.zh}）→ 要記：「${p.item}」`).join('\n');
+    const prompt=`你是掛鉤記憶術（Peg System）專家。每個數字有固定掛鉤圖像，把「掛鉤圖像」和「要記的東西」做一個荒唐互動畫面來記住位置。\n\n清單：\n${pairsDesc}\n\n為每項生成誇張互動記憶畫面（2-3句，台灣繁體中文，口語生動）。掛鉤圖像和要記的東西要有明確動作互動。\n\n只回傳JSON（不要有任何前言或markdown）：\n[{"num":數字,"scene":"互動畫面"}]`;
+    const res=await fetch('https://api.anthropic.com/v1/messages',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({model:'claude-sonnet-4-20250514',max_tokens:2000,messages:[{role:'user',content:prompt}]})});
+    const data=await res.json();
+    if(!res.ok) throw new Error();
+    const text=data.content?.find(b=>b.type==='text')?.text||'[]';
+    const clean=text.replace(/```json|```/g,'').trim();
+    const scenes=JSON.parse(clean);
+    // render
+    result.innerHTML='';
+    const titleEl=document.createElement('div');titleEl.className='sec-title';
+    titleEl.textContent='掛鉤記憶畫面';result.appendChild(titleEl);
+    pairs.forEach(p=>{
+      const sd=scenes.find(s=>s.num===p.num);
+      const scene=sd?sd.scene:'（生成失敗）';
+      const item=document.createElement('div');item.className='peg-item';
+      item.innerHTML=`
+        <div class="pi-num-col">
+          <div class="pin">${p.num}</div>
+          <div class="piw" style="font-weight:700;font-size:.8rem">${p.en}</div>
+          <div class="piw">${p.zh}</div>
+        </div>
+        <div class="pi-story">
+          ${scene}
+          <div style="margin-top:10px;padding-top:8px;border-top:1px dashed var(--border);font-size:.8rem;color:var(--muted)">
+            要記的是：<span class="pi-target" id="pt-${p.num}">${p.item}</span>
+          </div>
+        </div>`;
+      result.appendChild(item);
+    });
+    const testBtn=document.createElement('button');
+    testBtn.className='gen-btn';
+    testBtn.style.cssText='margin-top:16px;padding:10px 24px;background:var(--gold);border:none;border-radius:2px;font-size:.9rem;cursor:pointer;color:white';
+    testBtn.textContent='🧠 遮蓋答案，開始測驗';
+    let hidden=false;
+    testBtn.onclick=()=>{
+      hidden=!hidden;
+      pairs.forEach(p=>{const el=document.getElementById('pt-'+p.num);if(el)el.style.filter=hidden?'blur(5px)':'none';});
+      testBtn.textContent=hidden?'👁 顯示答案':'🧠 遮蓋答案，開始測驗';
+    };
+    result.appendChild(testBtn);
+  }catch(e){result.innerHTML='<div style="color:var(--accent);padding:12px">生成失敗，請稍後再試</div>';}
+  btn.disabled=false;btn.textContent='生成掛鉤記憶';
+}
+
+// INIT
+renderPegGrid('',[1,20]);
+renderHookGrid();
+document.getElementById('numInput').addEventListener('keydown',e=>{if(e.key==='Enter')genNumber();});
+</script>
+</body>
+</html>
