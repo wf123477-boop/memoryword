@@ -1,0 +1,874 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>字鉤掛鉤記憶術</title>
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  :root {
+    --bg: #f7f5f0;
+    --surface: #ffffff;
+    --border: #e4e0d8;
+    --border2: #d0cbc0;
+    --text: #1c1a16;
+    --text2: #6b6560;
+    --text3: #9e9890;
+    --accent: #2d6a4f;
+    --accent-light: #e8f5ee;
+    --accent-text: #1a5c3f;
+    --danger: #c0392b;
+    --danger-light: #fdf0ee;
+    --warning-light: #fff8e6;
+    --warning-text: #8a6000;
+    --gold: #b07d2a;
+    --radius: 10px;
+    --radius-sm: 6px;
+    --shadow: 0 1px 4px rgba(0,0,0,.06), 0 2px 12px rgba(0,0,0,.04);
+  }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: -apple-system, BlinkMacSystemFont, "Noto Sans TC", "PingFang TC", sans-serif;
+    font-size: 15px;
+    line-height: 1.6;
+    min-height: 100vh;
+  }
+
+  /* ── 頂欄 ── */
+  .topbar {
+    background: var(--surface);
+    border-bottom: 1px solid var(--border);
+    padding: 0 20px;
+    position: sticky; top: 0; z-index: 100;
+  }
+  .topbar-inner {
+    max-width: 780px; margin: 0 auto;
+    display: flex; align-items: center; gap: 16px;
+    height: 52px;
+  }
+  .app-title { font-size: 16px; font-weight: 600; color: var(--text); flex-shrink: 0; }
+  .app-subtitle { font-size: 12px; color: var(--text3); }
+
+  /* ── Tabs ── */
+  .tabs {
+    background: var(--surface);
+    border-bottom: 1px solid var(--border);
+    padding: 0 20px;
+    position: sticky; top: 52px; z-index: 99;
+  }
+  .tabs-inner {
+    max-width: 780px; margin: 0 auto;
+    display: flex; gap: 0;
+  }
+  .tab-btn {
+    padding: 10px 16px; font-size: 13px; font-weight: 500;
+    background: none; border: none; cursor: pointer;
+    color: var(--text3); border-bottom: 2px solid transparent;
+    margin-bottom: -1px; transition: all .15s; white-space: nowrap;
+  }
+  .tab-btn.active { color: var(--accent); border-bottom-color: var(--accent); }
+  .tab-btn:hover:not(.active) { color: var(--text); }
+
+  /* ── 主體 ── */
+  .main { max-width: 780px; margin: 0 auto; padding: 24px 20px 80px; }
+  .panel { display: none; }
+  .panel.active { display: block; }
+
+  /* ── 卡片 ── */
+  .card {
+    background: var(--surface); border: 1px solid var(--border);
+    border-radius: var(--radius); padding: 18px 20px;
+    box-shadow: var(--shadow); margin-bottom: 10px;
+  }
+  .card-label {
+    font-size: 11px; font-weight: 600; color: var(--text3);
+    text-transform: uppercase; letter-spacing: .6px;
+    margin-bottom: 8px; display: block;
+  }
+
+  /* ── 輸入 ── */
+  input[type=text], input[type=number], textarea, select {
+    background: var(--bg); border: 1px solid var(--border2);
+    border-radius: var(--radius-sm); padding: 8px 12px;
+    font-size: 14px; color: var(--text); font-family: inherit;
+    outline: none; transition: border-color .15s;
+    width: 100%;
+  }
+  input[type=text]:focus, input[type=number]:focus, textarea:focus {
+    border-color: var(--accent);
+  }
+  input[type=number] { -moz-appearance: textfield; }
+  input[type=number]::-webkit-inner-spin-button { display: none; }
+  textarea { resize: vertical; line-height: 1.7; min-height: 88px; }
+
+  /* ── 按鈕 ── */
+  .btn {
+    padding: 8px 16px; font-size: 13px; font-weight: 500;
+    border-radius: var(--radius-sm); border: 1px solid var(--border2);
+    cursor: pointer; background: var(--surface); color: var(--text);
+    transition: all .15s; white-space: nowrap; display: inline-flex;
+    align-items: center; gap: 5px;
+  }
+  .btn:hover { border-color: var(--text); }
+  .btn-primary { background: var(--accent); color: #fff; border-color: var(--accent); }
+  .btn-primary:hover { background: #245a42; border-color: #245a42; }
+  .btn-danger { color: var(--danger); border-color: #f0c0bb; }
+  .btn-danger:hover { background: var(--danger-light); }
+  .btn-sm { padding: 5px 10px; font-size: 12px; }
+  .btn:disabled { opacity: .5; cursor: not-allowed; }
+
+  /* ── 分割線 ── */
+  .divider { height: 1px; background: var(--border); margin: 16px 0; }
+
+  /* ── 行 ── */
+  .row { display: flex; gap: 8px; align-items: flex-start; }
+  .row-center { display: flex; gap: 8px; align-items: center; }
+
+  /* ── 掛鉤圖像庫 ── */
+  .peg-controls { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 14px; align-items: center; }
+  .peg-search { width: 160px !important; }
+  .range-btn {
+    padding: 5px 12px; font-size: 12px; font-weight: 500;
+    border: 1px solid var(--border2); border-radius: 99px;
+    cursor: pointer; background: var(--surface); color: var(--text2);
+    transition: all .15s;
+  }
+  .range-btn.active, .range-btn:hover { background: var(--accent); color: #fff; border-color: var(--accent); }
+
+  .peg-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(148px, 1fr));
+    gap: 8px;
+  }
+  .peg-card {
+    background: var(--surface); border: 1px solid var(--border);
+    border-radius: var(--radius); padding: 12px 14px;
+    transition: box-shadow .15s, transform .15s;
+  }
+  .peg-card:hover { box-shadow: var(--shadow); transform: translateY(-1px); }
+  .peg-num { font-size: 26px; font-weight: 700; color: var(--text); font-variant-numeric: tabular-nums; line-height: 1; }
+  .peg-cons { font-size: 11px; color: var(--text3); font-family: monospace; margin-top: 2px; }
+  .peg-en { font-size: 14px; font-weight: 600; margin-top: 5px; }
+  .peg-zh { font-size: 12px; color: var(--text2); margin-top: 1px; }
+  .peg-hook { font-size: 11px; color: var(--text3); margin-top: 6px; padding-top: 6px; border-top: 1px dashed var(--border); font-style: italic; line-height: 1.4; }
+
+  /* ── 建立記憶卡 ── */
+  .num-preview {
+    display: flex; align-items: center; gap: 12px;
+    background: var(--accent-light); border-radius: var(--radius-sm);
+    padding: 10px 14px; margin-top: 8px;
+  }
+  .num-preview-big { font-size: 28px; font-weight: 700; color: var(--accent-text); font-variant-numeric: tabular-nums; }
+  .num-preview-en { font-size: 16px; font-weight: 600; color: var(--accent-text); }
+  .num-preview-sub { font-size: 12px; color: var(--accent-text); opacity: .75; }
+
+  /* ── 圖片上傳 ── */
+  .drop-zone {
+    border: 2px dashed var(--border2); border-radius: var(--radius);
+    padding: 24px 16px; text-align: center; cursor: pointer;
+    background: var(--bg); transition: border-color .15s, background .15s;
+    position: relative;
+  }
+  .drop-zone:hover, .drop-zone.drag-over { border-color: var(--accent); background: var(--accent-light); }
+  .drop-zone input[type=file] { display: none; }
+  .drop-icon { font-size: 28px; margin-bottom: 6px; }
+  .drop-text { font-size: 13px; color: var(--text2); line-height: 1.6; }
+  .drop-hint { font-size: 11px; color: var(--text3); margin-top: 4px; }
+
+  .img-preview-wrap { position: relative; display: inline-block; max-width: 100%; }
+  .img-preview { max-width: 100%; max-height: 200px; border-radius: var(--radius-sm); display: block; object-fit: contain; }
+  .img-remove {
+    position: absolute; top: 6px; right: 6px;
+    background: rgba(0,0,0,.55); color: #fff; border: none;
+    border-radius: 4px; padding: 3px 8px; font-size: 11px;
+    cursor: pointer;
+  }
+
+  /* ── 儲存卡片列表 ── */
+  .saved-header { display: flex; align-items: center; gap: 8px; margin-bottom: 14px; flex-wrap: wrap; }
+  .saved-count { font-size: 13px; color: var(--text3); }
+
+  .saved-card {
+    background: var(--surface); border: 1px solid var(--border);
+    border-radius: var(--radius); padding: 14px 16px;
+    margin-bottom: 8px; box-shadow: var(--shadow);
+    transition: border-color .15s;
+  }
+  .saved-card.quiz-card { cursor: pointer; }
+  .saved-card.quiz-card:hover { border-color: var(--accent); }
+  .saved-card.revealed { border-color: #52b788; }
+
+  .saved-card-top { display: flex; align-items: flex-start; gap: 12px; }
+  .saved-num-col { flex-shrink: 0; text-align: center; min-width: 48px; }
+  .saved-num { font-size: 22px; font-weight: 700; line-height: 1; font-variant-numeric: tabular-nums; }
+  .saved-num-en { font-size: 11px; color: var(--text3); }
+  .saved-content { flex: 1; min-width: 0; }
+  .saved-target { font-size: 15px; font-weight: 600; }
+  .saved-story-preview { font-size: 12px; color: var(--text2); margin-top: 3px; line-height: 1.5;
+    overflow: hidden; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
+  .saved-actions { display: flex; gap: 4px; flex-shrink: 0; }
+
+  .badge {
+    display: inline-block; font-size: 11px; font-weight: 600;
+    padding: 2px 8px; border-radius: 99px; margin-right: 4px;
+  }
+  .badge-green { background: var(--accent-light); color: var(--accent-text); }
+  .badge-blue  { background: #e8f0fe; color: #1a56a0; }
+  .badge-warn  { background: var(--warning-light); color: var(--warning-text); }
+
+  /* ── 詳情視圖 ── */
+  .detail-img { width: 100%; max-height: 240px; object-fit: contain; border-radius: var(--radius-sm); background: var(--bg); }
+  .story-box {
+    background: var(--bg); border-radius: var(--radius-sm);
+    padding: 12px 14px; font-size: 14px; line-height: 1.8;
+    color: var(--text); margin-top: 8px;
+  }
+
+  /* ── 字鉤速查 ── */
+  .hook-grid {
+    display: grid; grid-template-columns: repeat(5, 1fr); gap: 6px;
+    margin-bottom: 20px;
+  }
+  .hook-cell {
+    background: var(--surface); border: 1px solid var(--border);
+    border-radius: var(--radius-sm); padding: 10px 6px; text-align: center;
+  }
+  .hook-cell-num { font-size: 22px; font-weight: 700; color: var(--accent); line-height: 1; }
+  .hook-cell-let { font-family: monospace; font-size: 11px; color: var(--text3); margin-top: 2px; }
+  .hook-cell-zh  { font-size: 12px; margin-top: 2px; }
+  .hook-cell-tip { font-size: 10px; color: var(--text3); margin-top: 4px; font-style: italic; line-height: 1.3; }
+  .rule-box { background: var(--bg); border-radius: var(--radius-sm); padding: 14px 16px; font-size: 13px; line-height: 2.1; color: var(--text2); }
+
+  /* ── 空狀態 ── */
+  .empty { text-align: center; padding: 48px 20px; color: var(--text3); font-size: 14px; line-height: 2; }
+
+  /* ── toast ── */
+  .toast {
+    position: fixed; bottom: 28px; left: 50%; transform: translateX(-50%);
+    background: #1c1a16; color: #fff; padding: 10px 20px;
+    border-radius: 99px; font-size: 13px; font-weight: 500;
+    opacity: 0; pointer-events: none; transition: opacity .25s;
+    white-space: nowrap; z-index: 999;
+  }
+  .toast.show { opacity: 1; }
+
+  /* ── 返回按鈕 ── */
+  .back-row { display: flex; align-items: center; gap: 8px; margin-bottom: 16px; }
+  .back-title { font-size: 13px; color: var(--text3); }
+
+  /* 響應式 */
+  @media (max-width: 500px) {
+    .tabs-inner { gap: 0; }
+    .tab-btn { padding: 10px 10px; font-size: 12px; }
+    .peg-grid { grid-template-columns: repeat(auto-fill, minmax(130px, 1fr)); }
+  }
+</style>
+</head>
+<body>
+
+<!-- 頂欄 -->
+<div class="topbar">
+  <div class="topbar-inner">
+    <div>
+      <div class="app-title">🧠 字鉤掛鉤記憶術</div>
+    </div>
+    <div class="app-subtitle" style="margin-left:auto">Major + Peg System</div>
+  </div>
+</div>
+
+<!-- Tabs -->
+<div class="tabs">
+  <div class="tabs-inner">
+    <button class="tab-btn active" onclick="switchTab('peg')">掛鉤圖像庫</button>
+    <button class="tab-btn" onclick="switchTab('edit')">建立記憶卡</button>
+    <button class="tab-btn" onclick="switchTab('saved')">我的記憶卡</button>
+    <button class="tab-btn" onclick="switchTab('ref')">字鉤速查</button>
+  </div>
+</div>
+
+<!-- 主體 -->
+<div class="main">
+
+  <!-- ░░ 掛鉤圖像庫 ░░ -->
+  <div class="panel active" id="panel-peg">
+    <div class="peg-controls">
+      <input class="peg-search" type="text" placeholder="搜尋數字或圖像…" oninput="filterPegs(this.value)">
+      <button class="range-btn active" onclick="setRange(1,20,this)">1–20</button>
+      <button class="range-btn" onclick="setRange(21,50,this)">21–50</button>
+      <button class="range-btn" onclick="setRange(51,99,this)">51–99</button>
+      <button class="range-btn" onclick="setRange(1,99,this)">全部</button>
+    </div>
+    <div class="peg-grid" id="pegGrid"></div>
+  </div>
+
+  <!-- ░░ 建立記憶卡 ░░ -->
+  <div class="panel" id="panel-edit">
+    <div class="card">
+      <!-- 數字 -->
+      <label class="card-label">掛鉤數字（1–99）</label>
+      <div class="row-center" style="gap:10px">
+        <input type="number" min="1" max="99" id="editNum" placeholder="輸入數字"
+          style="width:100px;font-size:22px;font-weight:700;text-align:center"
+          oninput="onNumChange(this.value)">
+      </div>
+      <div id="numPreview" style="display:none" class="num-preview">
+        <div class="num-preview-big" id="previewNum"></div>
+        <div>
+          <div class="num-preview-en" id="previewEn"></div>
+          <div class="num-preview-sub" id="previewSub"></div>
+        </div>
+      </div>
+      <div id="numError" style="display:none;font-size:12px;color:var(--danger);margin-top:6px">請輸入 1–99 的數字</div>
+
+      <div class="divider"></div>
+
+      <!-- 要記的事物 -->
+      <label class="card-label">要記住的事物</label>
+      <input type="text" id="editTarget" placeholder="如：牛奶、李白、某個公式…">
+
+      <div class="divider"></div>
+
+      <!-- 圖片 -->
+      <label class="card-label">附上圖片（選填）</label>
+      <div class="drop-zone" id="dropZone"
+        onclick="document.getElementById('fileInput').click()"
+        ondragover="onDragOver(event)" ondragleave="onDragLeave(event)" ondrop="onDrop(event)">
+        <input type="file" id="fileInput" accept="image/*" onchange="onFileSelect(this)">
+        <div id="dropContent">
+          <div class="drop-icon">🖼</div>
+          <div class="drop-text">點擊或拖放圖片至此</div>
+          <div class="drop-hint">JPG、PNG、GIF · 最大 3MB</div>
+        </div>
+        <div id="imgPreviewWrap" style="display:none">
+          <img id="imgPreview" class="img-preview">
+          <button class="img-remove" onclick="removeImg(event)">移除</button>
+        </div>
+      </div>
+
+      <div class="divider"></div>
+
+      <!-- 記憶故事 -->
+      <label class="card-label">記憶故事 / 畫面描述（選填）</label>
+      <textarea id="editStory" placeholder="描述掛鉤圖像和要記的東西的互動畫面，越誇張越好…"></textarea>
+
+      <div id="editError" style="display:none;font-size:12px;color:var(--danger);margin-top:6px"></div>
+
+      <div class="divider"></div>
+      <button class="btn btn-primary" onclick="saveCard()" id="saveBtn">儲存記憶卡</button>
+      <button class="btn" onclick="clearEditor()" style="margin-left:6px">清除</button>
+    </div>
+  </div>
+
+  <!-- ░░ 我的記憶卡 ░░ -->
+  <div class="panel" id="panel-saved">
+    <!-- 列表視圖 -->
+    <div id="savedListView">
+      <div class="saved-header">
+        <span class="saved-count" id="savedCount">0 張記憶卡</span>
+        <button class="btn btn-sm" id="quizBtn" onclick="toggleQuiz()">測驗模式</button>
+        <span id="quizHint" style="font-size:12px;color:var(--text3);display:none">點卡片揭曉答案</span>
+      </div>
+      <div id="savedList"></div>
+    </div>
+    <!-- 詳情視圖 -->
+    <div id="savedDetailView" style="display:none">
+      <div class="back-row">
+        <button class="btn btn-sm" onclick="closeDetail()">← 返回</button>
+        <span class="back-title">記憶卡詳情</span>
+        <button class="btn btn-sm" id="detailEditBtn" onclick="editFromDetail()" style="margin-left:auto">編輯</button>
+        <button class="btn btn-sm btn-danger" id="detailDelBtn" onclick="deleteFromDetail()">刪除</button>
+      </div>
+      <div class="card" id="detailCard"></div>
+    </div>
+  </div>
+
+  <!-- ░░ 字鉤速查 ░░ -->
+  <div class="panel" id="panel-ref">
+    <div class="hook-grid" id="hookGrid"></div>
+    <div class="rule-box">
+      <strong style="color:var(--text)">使用規則</strong><br>
+      只看子音，忽略母音（a / e / i / o / u）<br>
+      Knife = N(2) + F(8) = <strong style="color:var(--text);font-family:monospace">28</strong><br>
+      Fan = F(8) + N(2) = <strong style="color:var(--text);font-family:monospace">82</strong><br>
+      Lion = L(5) + N(2) = <strong style="color:var(--text);font-family:monospace">52</strong>
+    </div>
+  </div>
+
+</div>
+
+<!-- Toast -->
+<div class="toast" id="toast"></div>
+
+<script>
+// ── 資料 ──────────────────────────────────────────────────
+const HOOK_DEFS = [
+  {num:0,letters:"s, z",zhuyin:"ㄙ ㄒ",tip:"S扭成O型環"},
+  {num:1,letters:"d, t",zhuyin:"ㄊ ㄉ",tip:"T中間有直線"},
+  {num:2,letters:"n",   zhuyin:"ㄋ",   tip:"n為兩條直線"},
+  {num:3,letters:"m",   zhuyin:"ㄇ",   tip:"m轉90度為3"},
+  {num:4,letters:"r",   zhuyin:"ㄖ ㄦ",tip:"4去三角像r"},
+  {num:5,letters:"l",   zhuyin:"ㄌ",   tip:"L轉90度像5"},
+  {num:6,letters:"j, sh",zhuyin:"ㄓㄔㄕㄐ",tip:"J是6的鏡像"},
+  {num:7,letters:"k, g",zhuyin:"ㄎ ㄍ",tip:"K分割成兩個7"},
+  {num:8,letters:"f, v",zhuyin:"ㄈ",   tip:"F草寫像兩圈"},
+  {num:9,letters:"p, b",zhuyin:"ㄅ ㄆ",tip:"b/P是9的鏡像"},
+];
+
+const PEGS = {
+  1:{en:"Tea",zh:"熱茶",hook:"T → 一杯冒煙的熱茶"},
+  2:{en:"Noah",zh:"諾亞方舟",hook:"N → 諾亞帶動物登上巨大方舟"},
+  3:{en:"Mow",zh:"除草機",hook:"M → 轟隆隆的電動除草機"},
+  4:{en:"Row",zh:"划船",hook:"R → 奮力划槳的划船手"},
+  5:{en:"Law",zh:"法官",hook:"L → 敲槌宣判的威嚴法官"},
+  6:{en:"Shoe",zh:"大鞋子",hook:"Sh → 一隻超臭的巨大鞋子"},
+  7:{en:"Cow",zh:"乳牛",hook:"K → 黑白花紋的大乳牛"},
+  8:{en:"Ivy",zh:"常春藤",hook:"V → 爬滿牆壁的常春藤"},
+  9:{en:"Pie",zh:"蘋果派",hook:"P → 熱騰騰的大蘋果派"},
+  10:{en:"Toes",zh:"腳趾",hook:"T+S → 十根彎曲的醜腳趾"},
+  11:{en:"Toad",zh:"蟾蜍",hook:"T+T → 鼓著肚子的大蟾蜍"},
+  12:{en:"Tin",zh:"錫罐",hook:"T+N → 空錫罐在地上滾動"},
+  13:{en:"Tomb",zh:"墳墓",hook:"T+M → 荒野中的神秘墳墓"},
+  14:{en:"Tire",zh:"輪胎",hook:"T+R → 一個滾動的大輪胎"},
+  15:{en:"Tail",zh:"尾巴",hook:"T+L → 蓬鬆搖擺的大尾巴"},
+  16:{en:"Dish",zh:"大盤子",hook:"T+Sh → 碎裂的大盤子"},
+  17:{en:"Tack",zh:"圖釘",hook:"T+K → 刺破腳底的圖釘"},
+  18:{en:"TV",zh:"電視機",hook:"T+V → 老舊的CRT電視"},
+  19:{en:"Tub",zh:"浴缸",hook:"T+B → 裝滿水的老舊浴缸"},
+  20:{en:"Nose",zh:"大鼻子",hook:"N+S → 又大又紅的鼻子"},
+  21:{en:"Net",zh:"漁網",hook:"N+T → 撈魚的大漁網"},
+  22:{en:"Nun",zh:"修女",hook:"N+N → 穿黑白袍的嚴肅修女"},
+  23:{en:"Gnome",zh:"地精",hook:"N+M → 帶紅帽的頑皮地精"},
+  24:{en:"Nero",zh:"尼祿",hook:"N+R → 彈琴看城市燃燒的尼祿"},
+  25:{en:"Nail",zh:"大釘子",hook:"N+L → 鏽跡斑斑的大釘子"},
+  26:{en:"Notch",zh:"缺口",hook:"N+Ch → 牆上神秘的缺口"},
+  27:{en:"Neck",zh:"長脖子",hook:"N+K → 纏滿項鍊的長脖子"},
+  28:{en:"Knife",zh:"廚師刀",hook:"N+F → 閃亮的廚師刀"},
+  29:{en:"Knob",zh:"門把",hook:"N+B → 鬆動的老舊門把"},
+  30:{en:"Moose",zh:"駝鹿",hook:"M+S → 碩大的北美駝鹿"},
+  31:{en:"Maid",zh:"女傭",hook:"M+T → 穿圍裙端盤子的女傭"},
+  32:{en:"Moon",zh:"滿月",hook:"M+N → 又大又圓的滿月"},
+  33:{en:"Mime",zh:"默劇演員",hook:"M+M → 被困玻璃箱的默劇演員"},
+  34:{en:"Mower",zh:"電動除草機",hook:"M+R → 失控的電動除草機"},
+  35:{en:"Mule",zh:"騾子",hook:"M+L → 怎樣拉都不動的大騾子"},
+  36:{en:"Match",zh:"火柴",hook:"M+Ch → 點燃的火柴"},
+  37:{en:"Mug",zh:"馬克杯",hook:"M+G → 超大的馬克杯"},
+  38:{en:"Movie",zh:"電影",hook:"M+V → 電影院的大銀幕"},
+  39:{en:"Map",zh:"藏寶地圖",hook:"M+P → 破舊的藏寶地圖"},
+  40:{en:"Rose",zh:"玫瑰",hook:"R+S → 一朵鮮紅玫瑰"},
+  41:{en:"Rat",zh:"大老鼠",hook:"R+T → 一隻肥大的巨鼠"},
+  42:{en:"Rhino",zh:"犀牛",hook:"R+N → 狂奔的大犀牛"},
+  43:{en:"Ram",zh:"公羊",hook:"R+M → 用角攻擊的公羊"},
+  44:{en:"Roar",zh:"吼聲",hook:"R+R → 獅子張大嘴巴怒吼"},
+  45:{en:"Rail",zh:"鐵軌",hook:"R+L → 向前延伸的長鐵軌"},
+  46:{en:"Roach",zh:"蟑螂",hook:"R+Ch → 一隻超大的蟑螂"},
+  47:{en:"Rock",zh:"巨石",hook:"R+K → 一塊巨大的圓形岩石"},
+  48:{en:"Roof",zh:"漏水屋頂",hook:"R+F → 一個漏水的舊屋頂"},
+  49:{en:"Rope",zh:"粗麻繩",hook:"R+B → 一條粗麻繩"},
+  50:{en:"Lasso",zh:"套索",hook:"L+S → 牛仔甩動的套索"},
+  51:{en:"Light",zh:"強烈燈光",hook:"L+T → 刺眼的強烈燈光"},
+  52:{en:"Lion",zh:"雄獅",hook:"L+N → 張口怒吼的雄獅"},
+  53:{en:"Lamb",zh:"小白羊",hook:"L+M → 一隻鬆軟的小白羊"},
+  54:{en:"Lure",zh:"魚餌",hook:"L+R → 閃亮的釣魚餌"},
+  55:{en:"Lily",zh:"百合花",hook:"L+L → 一朵純白的大百合"},
+  56:{en:"Leash",zh:"牽繩",hook:"L+Sh → 皮革寵物牽繩"},
+  57:{en:"Lock",zh:"大鐵鎖",hook:"L+K → 一把生鏽的大鐵鎖"},
+  58:{en:"Leaf",zh:"大葉子",hook:"L+F → 一片巨大的綠葉"},
+  59:{en:"Lip",zh:"紅嘴唇",hook:"L+B → 塗了紅唇膏的厚嘴唇"},
+  60:{en:"Cheese",zh:"起司",hook:"Ch+S → 一大塊黃色起司"},
+  61:{en:"Cheetah",zh:"獵豹",hook:"Ch+T → 奔跑中的獵豹"},
+  62:{en:"Chain",zh:"鐵鏈",hook:"Ch+N → 粗重的鐵鏈"},
+  63:{en:"Gem",zh:"寶石",hook:"Ch+M → 閃亮的大寶石"},
+  64:{en:"Chair",zh:"搖晃椅子",hook:"Ch+R → 搖晃的老舊椅子"},
+  65:{en:"Jail",zh:"監獄",hook:"J+L → 鐵窗後的囚犯"},
+  66:{en:"Judge",zh:"法官",hook:"J+J → 敲槌宣判的威嚴法官"},
+  67:{en:"Jug",zh:"陶製水壺",hook:"J+G → 裝滿水的陶製水壺"},
+  68:{en:"Chef",zh:"主廚",hook:"Sh+F → 揮動鍋鏟的主廚"},
+  69:{en:"Ship",zh:"巨型船艦",hook:"Sh+B → 大海上的巨型船艦"},
+  70:{en:"Goose",zh:"兇猛的鵝",hook:"G+S → 一隻追人的大鵝"},
+  71:{en:"Cat",zh:"肥貓",hook:"K+T → 一隻慵懶的大肥貓"},
+  72:{en:"Cone",zh:"冰淇淋",hook:"K+N → 一個冰淇淋捲筒"},
+  73:{en:"Comb",zh:"梳子",hook:"K+M → 一把密齒梳子"},
+  74:{en:"Car",zh:"跑車",hook:"K+R → 一輛急速飆車的跑車"},
+  75:{en:"Coal",zh:"燃燒煤炭",hook:"K+L → 一塊燃燒的煤炭"},
+  76:{en:"Cage",zh:"獸籠",hook:"K+J → 關著猛獸的大籠子"},
+  77:{en:"Cake",zh:"大蛋糕",hook:"K+K → 插著蠟燭的大蛋糕"},
+  78:{en:"Coffee",zh:"濃縮咖啡",hook:"K+F → 一杯冒煙的濃縮咖啡"},
+  79:{en:"Cap",zh:"棒球帽",hook:"K+B → 一頂歪戴的棒球帽"},
+  80:{en:"Face",zh:"誇張大臉",hook:"F+S → 一張誇張表情的大臉"},
+  81:{en:"Foot",zh:"彩色大腳",hook:"F+T → 穿著彩色襪子的大腳"},
+  82:{en:"Fan",zh:"搖擺扇子",hook:"F+N → 一把快速搖擺的扇子"},
+  83:{en:"Foam",zh:"泡泡浴",hook:"F+M → 滿溢的泡泡浴"},
+  84:{en:"Fur",zh:"毛皮大衣",hook:"F+R → 一件蓬鬆的動物毛皮大衣"},
+  85:{en:"Fly",zh:"嗡嗡蒼蠅",hook:"F+L → 一隻超大的嗡嗡蒼蠅"},
+  86:{en:"Fish",zh:"跳躍的魚",hook:"F+Sh → 在空中跳躍的魚"},
+  87:{en:"Fog",zh:"濃霧",hook:"F+G → 伸手不見五指的濃霧"},
+  88:{en:"Fife",zh:"橫笛",hook:"F+F → 演奏橫笛的軍樂手"},
+  89:{en:"FBI",zh:"FBI特工",hook:"F+B → 穿黑西裝的FBI特工"},
+  90:{en:"Pizza",zh:"熱騰騰披薩",hook:"P+S → 一塊熱騰騰的大披薩"},
+  91:{en:"Boat",zh:"顛簸小船",hook:"B+T → 在浪中顛簸的小船"},
+  92:{en:"Bone",zh:"大骨頭",hook:"B+N → 狗狗最愛的大骨頭"},
+  93:{en:"Bomb",zh:"圓形炸彈",hook:"B+M → 冒著煙的圓形炸彈"},
+  94:{en:"Beer",zh:"冰啤酒",hook:"B+R → 一杯泡泡滿溢的冰啤酒"},
+  95:{en:"Ball",zh:"大紅球",hook:"B+L → 一顆彈跳中的大紅球"},
+  96:{en:"Beach",zh:"熱帶海灘",hook:"B+Ch → 陽光閃耀的熱帶海灘"},
+  97:{en:"Book",zh:"厚重古書",hook:"B+K → 一本厚重的古老書籍"},
+  98:{en:"Beef",zh:"烤牛排",hook:"B+F → 一塊多汁的烤牛排"},
+  99:{en:"Baby",zh:"咯咯笑嬰兒",hook:"B+B → 一個咯咯笑的可愛嬰兒"},
+};
+
+const STORAGE_KEY = "peg_cards_v3";
+
+// ── 狀態 ─────────────────────────────────────────────────
+let currentTab = "peg";
+let currentRange = [1, 20];
+let currentImgData = null;
+let currentImgName = "";
+let editingId = null;   // 正在編輯的卡片 id（null = 新增）
+let quizMode = false;
+let quizRevealed = {};  // id -> bool
+let detailId = null;
+
+// ── localStorage ─────────────────────────────────────────
+function loadCards() {
+  try { return JSON.parse(localStorage.getItem(STORAGE_KEY) || "[]"); } catch { return []; }
+}
+function saveCards(arr) {
+  try { localStorage.setItem(STORAGE_KEY, JSON.stringify(arr)); } catch {}
+}
+
+// ── Toast ─────────────────────────────────────────────────
+let toastTimer;
+function showToast(msg) {
+  const t = document.getElementById("toast");
+  t.textContent = msg; t.classList.add("show");
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => t.classList.remove("show"), 2000);
+}
+
+// ── Tabs ─────────────────────────────────────────────────
+function switchTab(id) {
+  document.querySelectorAll(".tab-btn").forEach((b,i) => {
+    b.classList.toggle("active", ["peg","edit","saved","ref"][i] === id);
+  });
+  document.querySelectorAll(".panel").forEach(p => p.classList.remove("active"));
+  document.getElementById("panel-" + id).classList.add("active");
+  currentTab = id;
+  if (id === "saved") renderSaved();
+}
+
+// ── 掛鉤圖像庫 ───────────────────────────────────────────
+function setRange(a, b, el) {
+  currentRange = [a, b];
+  document.querySelectorAll(".range-btn").forEach(btn => btn.classList.remove("active"));
+  el.classList.add("active");
+  document.querySelector(".peg-search").value = "";
+  renderPegGrid("");
+}
+
+function filterPegs(q) {
+  document.querySelectorAll(".range-btn").forEach(b => b.classList.remove("active"));
+  renderPegGrid(q, true);
+}
+
+function renderPegGrid(q = "", searchMode = false) {
+  const grid = document.getElementById("pegGrid");
+  grid.innerHTML = "";
+  const nums = Object.keys(PEGS).map(Number);
+  let count = 0;
+  nums.forEach(n => {
+    const p = PEGS[n];
+    if (!searchMode && (n < currentRange[0] || n > currentRange[1])) return;
+    if (q) {
+      const lq = q.toLowerCase();
+      if (!String(n).includes(q) && !p.en.toLowerCase().includes(lq) && !p.zh.includes(q)) return;
+    }
+    const cons = HOOK_DEFS[n % 10]?.letters || "";
+    const el = document.createElement("div");
+    el.className = "peg-card";
+    el.innerHTML = `
+      <div class="peg-num">${n}</div>
+      <div class="peg-cons">${cons}</div>
+      <div class="peg-en">${p.en}</div>
+      <div class="peg-zh">${p.zh}</div>
+      <div class="peg-hook">${p.hook}</div>
+    `;
+    grid.appendChild(el);
+    count++;
+  });
+  if (!count) grid.innerHTML = `<div style="color:var(--text3);font-size:13px;padding:12px">沒有找到符合的掛鉤</div>`;
+}
+
+// ── 建立記憶卡 ───────────────────────────────────────────
+function onNumChange(val) {
+  const n = parseInt(val);
+  const preview = document.getElementById("numPreview");
+  const err = document.getElementById("numError");
+  if (n >= 1 && n <= 99 && PEGS[n]) {
+    const p = PEGS[n];
+    document.getElementById("previewNum").textContent = n;
+    document.getElementById("previewEn").textContent = p.en + "　" + p.zh;
+    document.getElementById("previewSub").textContent = p.hook;
+    preview.style.display = "flex";
+    err.style.display = "none";
+    // 更新 textarea placeholder
+    const target = document.getElementById("editTarget").value;
+    document.getElementById("editStory").placeholder =
+      `例如：一隻${p.zh}（${p.en}）瘋狂衝向「${target || "要記的東西"}」，兩者碰撞爆出巨響…`;
+  } else {
+    preview.style.display = "none";
+    err.style.display = val ? "block" : "none";
+  }
+}
+
+// 圖片處理
+function onFileSelect(input) {
+  const file = input.files[0];
+  if (file) handleImageFile(file);
+}
+function onDragOver(e) { e.preventDefault(); document.getElementById("dropZone").classList.add("drag-over"); }
+function onDragLeave(e) { document.getElementById("dropZone").classList.remove("drag-over"); }
+function onDrop(e) {
+  e.preventDefault();
+  document.getElementById("dropZone").classList.remove("drag-over");
+  const file = e.dataTransfer.files[0];
+  if (file && file.type.startsWith("image/")) handleImageFile(file);
+}
+function handleImageFile(file) {
+  if (file.size > 3 * 1024 * 1024) { showToast("圖片請小於 3MB"); return; }
+  const reader = new FileReader();
+  reader.onload = ev => {
+    currentImgData = ev.target.result;
+    currentImgName = file.name;
+    document.getElementById("dropContent").style.display = "none";
+    document.getElementById("imgPreviewWrap").style.display = "block";
+    document.getElementById("imgPreview").src = currentImgData;
+  };
+  reader.readAsDataURL(file);
+}
+function removeImg(e) {
+  e.stopPropagation();
+  currentImgData = null; currentImgName = "";
+  document.getElementById("dropContent").style.display = "block";
+  document.getElementById("imgPreviewWrap").style.display = "none";
+  document.getElementById("imgPreview").src = "";
+  document.getElementById("fileInput").value = "";
+}
+
+function saveCard() {
+  const numVal = parseInt(document.getElementById("editNum").value);
+  const target = document.getElementById("editTarget").value.trim();
+  const story  = document.getElementById("editStory").value.trim();
+  const errEl  = document.getElementById("editError");
+
+  if (!numVal || numVal < 1 || numVal > 99 || !PEGS[numVal]) {
+    errEl.textContent = "請輸入有效數字（1–99）"; errEl.style.display = "block"; return;
+  }
+  if (!target) {
+    errEl.textContent = "請輸入要記住的事物"; errEl.style.display = "block"; return;
+  }
+  errEl.style.display = "none";
+
+  const peg = PEGS[numVal];
+  const cards = loadCards();
+  const card = {
+    id: editingId || Date.now(),
+    num: numVal, en: peg.en, zh: peg.zh,
+    target, story,
+    imgData: currentImgData || null,
+    imgName: currentImgName || "",
+    updatedAt: new Date().toLocaleDateString("zh-TW"),
+  };
+
+  const idx = cards.findIndex(c => c.id === card.id);
+  if (idx >= 0) cards[idx] = card;
+  else {
+    const numIdx = cards.findIndex(c => c.num === numVal);
+    if (numIdx >= 0) cards[numIdx] = card; else cards.push(card);
+  }
+  cards.sort((a, b) => a.num - b.num);
+  saveCards(cards);
+  showToast(editingId ? "已更新 ✓" : "已儲存 ✓");
+  editingId = null;
+  clearEditor();
+  switchTab("saved");
+}
+
+function clearEditor() {
+  editingId = null;
+  document.getElementById("editNum").value = "";
+  document.getElementById("editTarget").value = "";
+  document.getElementById("editStory").value = "";
+  document.getElementById("numPreview").style.display = "none";
+  document.getElementById("numError").style.display = "none";
+  document.getElementById("editError").style.display = "none";
+  document.getElementById("saveBtn").textContent = "儲存記憶卡";
+  removeImg({ stopPropagation: ()=>{} });
+}
+
+// ── 我的記憶卡 ───────────────────────────────────────────
+function renderSaved() {
+  document.getElementById("savedDetailView").style.display = "none";
+  document.getElementById("savedListView").style.display = "block";
+
+  const cards = loadCards();
+  const list = document.getElementById("savedList");
+  document.getElementById("savedCount").textContent = `${cards.length} 張記憶卡`;
+
+  if (!cards.length) {
+    list.innerHTML = `<div class="empty">還沒有記憶卡<br><span style="font-size:13px">到「建立記憶卡」分頁新增吧</span></div>`;
+    return;
+  }
+
+  list.innerHTML = "";
+  cards.forEach(c => {
+    const div = document.createElement("div");
+    div.className = "saved-card" + (quizMode ? " quiz-card" + (quizRevealed[c.id] ? " revealed" : "") : "");
+    if (quizMode) div.onclick = () => toggleReveal(c.id);
+
+    const hasImg = !!c.imgData;
+
+    div.innerHTML = `
+      <div class="saved-card-top">
+        <div class="saved-num-col">
+          <div class="saved-num">${c.num}</div>
+          <div class="saved-num-en">${c.en}</div>
+        </div>
+        <div class="saved-content">
+          ${quizMode ? (
+            quizRevealed[c.id]
+              ? `<span class="badge badge-green">答案</span><span class="saved-target">${esc(c.target)}</span>
+                 ${c.story ? `<div class="saved-story-preview">${esc(c.story)}</div>` : ""}`
+              : `<div style="font-size:13px;color:var(--text3)">${esc(c.en)}（${esc(c.zh)}）掛鉤的是什麼？</div>`
+          ) : `
+            <div class="saved-target">${esc(c.target)}${hasImg ? ` <span class="badge badge-warn" style="font-size:10px">附圖</span>` : ""}</div>
+            ${c.story ? `<div class="saved-story-preview">${esc(c.story)}</div>` : ""}
+          `}
+        </div>
+        ${!quizMode ? `
+        <div class="saved-actions">
+          <button class="btn btn-sm" onclick="openDetail(${c.id})" title="查看">👁</button>
+          <button class="btn btn-sm" onclick="startEdit(${c.id})" title="編輯">✏️</button>
+          <button class="btn btn-sm btn-danger" onclick="deleteCard(${c.id})" title="刪除">🗑</button>
+        </div>` : ""}
+      </div>
+    `;
+    list.appendChild(div);
+  });
+}
+
+function esc(str) {
+  return String(str).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;");
+}
+
+function toggleQuiz() {
+  quizMode = !quizMode;
+  quizRevealed = {};
+  document.getElementById("quizBtn").textContent = quizMode ? "結束測驗" : "測驗模式";
+  document.getElementById("quizBtn").className = "btn btn-sm" + (quizMode ? " btn-primary" : "");
+  document.getElementById("quizHint").style.display = quizMode ? "inline" : "none";
+  renderSaved();
+}
+
+function toggleReveal(id) {
+  quizRevealed[id] = !quizRevealed[id];
+  renderSaved();
+}
+
+function deleteCard(id) {
+  if (!confirm("確定刪除這張記憶卡？")) return;
+  const cards = loadCards().filter(c => c.id !== id);
+  saveCards(cards);
+  showToast("已刪除");
+  renderSaved();
+}
+
+function openDetail(id) {
+  detailId = id;
+  const card = loadCards().find(c => c.id === id);
+  if (!card) return;
+  document.getElementById("savedListView").style.display = "none";
+  document.getElementById("savedDetailView").style.display = "block";
+
+  const dc = document.getElementById("detailCard");
+  dc.innerHTML = `
+    <div style="display:flex;align-items:baseline;gap:12px;margin-bottom:14px">
+      <span style="font-size:32px;font-weight:700">${card.num}</span>
+      <div>
+        <div style="font-size:18px;font-weight:600">${esc(card.en)}</div>
+        <div style="font-size:13px;color:var(--text2)">${esc(card.zh)} · ${esc(card.en.split("/")[0])}</div>
+      </div>
+    </div>
+    <div class="divider"></div>
+    <div style="margin-bottom:10px">
+      <span class="badge badge-blue">要記住</span>
+      <span style="font-weight:600;font-size:15px">${esc(card.target)}</span>
+    </div>
+    ${card.imgData ? `<img src="${card.imgData}" alt="${esc(card.imgName)}" class="detail-img" style="margin-bottom:10px">` : ""}
+    ${card.story ? `<div class="story-box">${esc(card.story)}</div>` : ""}
+    <div style="font-size:11px;color:var(--text3);margin-top:10px">${card.updatedAt}</div>
+  `;
+}
+
+function closeDetail() {
+  detailId = null;
+  document.getElementById("savedDetailView").style.display = "none";
+  document.getElementById("savedListView").style.display = "block";
+}
+
+function editFromDetail() {
+  if (detailId) startEdit(detailId);
+}
+function deleteFromDetail() {
+  if (detailId) { deleteCard(detailId); closeDetail(); }
+}
+
+function startEdit(id) {
+  const card = loadCards().find(c => c.id === id);
+  if (!card) return;
+  editingId = card.id;
+  document.getElementById("editNum").value = card.num;
+  document.getElementById("editTarget").value = card.target;
+  document.getElementById("editStory").value = card.story || "";
+  document.getElementById("saveBtn").textContent = "更新記憶卡";
+  onNumChange(card.num);
+  // 圖片
+  if (card.imgData) {
+    currentImgData = card.imgData;
+    currentImgName = card.imgName || "";
+    document.getElementById("dropContent").style.display = "none";
+    document.getElementById("imgPreviewWrap").style.display = "block";
+    document.getElementById("imgPreview").src = card.imgData;
+  } else {
+    currentImgData = null; currentImgName = "";
+    document.getElementById("dropContent").style.display = "block";
+    document.getElementById("imgPreviewWrap").style.display = "none";
+  }
+  switchTab("edit");
+}
+
+// ── 字鉤速查 ─────────────────────────────────────────────
+function renderHookGrid() {
+  const g = document.getElementById("hookGrid");
+  HOOK_DEFS.forEach(h => {
+    const el = document.createElement("div");
+    el.className = "hook-cell";
+    el.innerHTML = `
+      <div class="hook-cell-num">${h.num}</div>
+      <div class="hook-cell-let">${h.letters}</div>
+      <div class="hook-cell-zh">${h.zhuyin}</div>
+      <div class="hook-cell-tip">${h.tip}</div>
+    `;
+    g.appendChild(el);
+  });
+}
+
+// ── 初始化 ────────────────────────────────────────────────
+renderPegGrid();
+renderHookGrid();
+renderSaved();
+</script>
+</body>
+</html> 
